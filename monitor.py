@@ -209,7 +209,7 @@ def main():
 
         # Reduce the chance of GDELT rate limiting.
         if index < len(QUERY_GROUPS) - 1:
-            time.sleep(12)
+            time.sleep(30)
 
     merged = (new_items + existing)[:MAX_STORIES]
 
