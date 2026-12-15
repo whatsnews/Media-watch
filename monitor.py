@@ -99,42 +99,46 @@ def load_existing():
         return []
 
 
+
 def get_results(query):
     params = {
         "query": query,
         "mode": "ArtList",
         "format": "json",
-        "maxrecords": 50,
+        "maxrecords": 25,
         "sort": "DateDesc",
         "timespan": "7d"
     }
 
-    for attempt in range(4):
+    for attempt in range(2):
         try:
             response = requests.get(
                 "https://api.gdeltproject.org/api/v2/doc/doc",
                 params=params,
-                timeout=45,
+                timeout=20,
                 headers={
                     "User-Agent": "SriSathyaSaiMediaWatch/2.0"
                 }
             )
 
             if response.status_code == 429:
-                wait = 60 * (attempt + 1)
-                print(f"Rate limited. Waiting {wait} seconds.")
-                time.sleep(wait)
-                continue
+                if attempt == 0:
+                    print("Rate limited. Waiting 20 seconds.")
+                    time.sleep(20)
+                    continue
+
+                print("Rate limit persists. Skipping this search.")
+                return []
 
             response.raise_for_status()
             return response.json().get("articles", [])
 
-        except Exception as e:
-            print(f"Search attempt {attempt + 1} failed: {e}")
-            time.sleep(15 * (attempt + 1))
+        except requests.RequestException as e:
+            print(f"Search failed: {e}")
+            return []
 
     return []
-
+    
 def send_telegram(items):
     token = os.getenv("TELEGRAM_BOT_TOKEN", "").strip()
     chat_id = os.getenv("TELEGRAM_CHAT_ID", "").strip()
