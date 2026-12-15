@@ -174,12 +174,17 @@ def main():
     }
 
     new_items = []
-
+failed_groups = []
     for index, query in enumerate(QUERY_GROUPS):
         print(f"Searching group {index + 1}/{len(QUERY_GROUPS)}")
         articles = get_results(query)
 
-        for article in articles:
+if articles is None:
+    print(f"FAILED SEARCH GROUP: {index + 1}")
+    failed_groups.append(index + 1)
+    continue
+
+for article in articles:
             url = norm_url(article.get("url", ""))
             title = re.sub(r"\s+", " ",
                            article.get("title", "")).strip()
@@ -224,7 +229,11 @@ def main():
     with open(NEWS_FILE, "w", encoding="utf-8") as f:
         json.dump(merged, f, ensure_ascii=False, indent=2)
 
-    send_telegram(new_items)
+    if failed_groups:
+    print(f"INCOMPLETE SEARCH. Failed groups: {failed_groups}")
+    raise SystemExit(1)
+
+send_telegram(new_items)
     print(f"New relevant matches: {len(new_items)}")
     print(f"Archive total: {len(merged)}")
 
