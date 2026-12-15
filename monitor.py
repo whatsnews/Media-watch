@@ -129,7 +129,7 @@ def get_results(query):
                 continue
 
             response.raise_for_status()
-            return response.json().get("articles", [])
+        return response.json().get("articles") or []
 
         except requests.RequestException as e:
             wait = 15 * (attempt + 1)
@@ -138,8 +138,7 @@ def get_results(query):
                 time.sleep(wait)
 
     print("ERROR: Search group could not be completed.")
-    return None
-
+    return []
     
 def send_telegram(items):
     token = os.getenv("TELEGRAM_BOT_TOKEN", "").strip()
