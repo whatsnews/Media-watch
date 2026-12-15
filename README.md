@@ -1,30 +1,45 @@
-# Sri Sathya Sai Media Watch — PWA starter
+# Sri Sathya Sai Media Watch — next-stage starter
 
-This is a mobile-first Progressive Web App prototype for tracking media clippings related to Muddenahalli-based institutions and One World One Family Mission.
-
-## What works now
-- Mobile-friendly dashboard
-- Manual story entry
-- Search and filter by language and coverage type
-- Save/bookmark stories
-- CSV export and JSON backup/restore
-- Offline app shell after first successful load
-- Add to Android Home Screen when served from a secure HTTPS origin
+## What this update adds
+- A GitHub Actions workflow scheduled hourly (UTC) plus a manual run button.
+- A starter GDELT search collector using a scoped set of English and Kannada terms.
+- URL-level deduplication and a public `news.json` archive.
+- Optional Telegram alerts when repository Actions secrets are configured.
+- The PWA reads `news.json` and combines it with stories entered manually on the phone.
 
 ## Important limitations
-This is **not yet a live media-monitoring service**. It does not crawl news websites, run hourly jobs, sync data across devices, or send Telegram alerts. Entries are stored in the browser's local storage on the device and can be lost if browser data is cleared. Export regular JSON backups.
+- This is an initial discovery pipeline, not comprehensive Indian-language monitoring.
+- GDELT indexes public news sources; coverage and language detection vary.
+- It does not comprehensively monitor social media.
+- It stores discovery results, not verified article text. The summary explicitly asks the editor to open and verify the original article.
+- `date_seen` is the GDELT indexing/seen time, not necessarily the publisher's exact publication time.
+- Review each match before treating it as confirmed coverage. Sentiment is left unclassified.
+- GitHub Actions scheduled runs can be delayed and are not guaranteed to start exactly on the hour.
+- The workflow writes `news.json` to the public repository. Do not place private information or Telegram tokens in repository files.
 
-## Install on Android
-A PWA must be served from HTTPS (or localhost for development). After publishing these static files to an HTTPS website:
-1. Open the website in Chrome on Android.
-2. Open Chrome menu (⋮).
-3. Choose **Install app** or **Add to Home screen**.
-4. Confirm. The icon will appear on the Home Screen.
+## Upload/update instructions
+Upload these items into the root of the `Media-watch` repository, preserving the `.github/workflows/` folder path:
+- `index.html` (replace existing)
+- `manifest.webmanifest` (replace existing)
+- `news.json` (new)
+- `monitor.py` (new)
+- `requirements.txt` (new)
+- `keywords.json` (new)
+- `.github/workflows/media-watch.yml` (new, exact path)
 
-## Local testing on a computer
-Run a local development server from this folder, for example:
-`python -m http.server 8000`
-Then open `http://localhost:8000`. This localhost setup is for testing on that computer; it does not by itself make the app installable on a phone over your Wi-Fi.
+Keep existing `sw.js`, README and icon files. The icon files are already at repository root, so the manifest now points to root-level icon files.
 
-## Next engineering stage
-Connect a secure backend for hourly source discovery, canonical URL and near-duplicate detection, translation/metadata extraction, review workflow, Telegram alerts, and cross-device archive sync. Keep bot credentials on the backend; never place Telegram bot tokens in the PWA frontend.
+## Configure Telegram securely
+In GitHub repository:
+Settings → Secrets and variables → Actions → New repository secret
+Create:
+- `TELEGRAM_BOT_TOKEN` = your bot token (enter it directly in GitHub; never paste it into chat or source files)
+- `TELEGRAM_CHAT_ID` = your Telegram group chat ID
+
+The workflow works without Telegram secrets; it will just skip Telegram delivery.
+
+## Enable workflow
+Open the repository's Actions tab. If GitHub asks to enable workflows, enable them. Open “Sri Sathya Sai Media Watch” and choose “Run workflow” for a manual test. The hourly schedule is `17 * * * *` UTC (22:47 India time), subject to GitHub scheduling delays.
+
+## PWA refresh
+After committing the updated files, open the PWA URL and refresh. If an old version remains, close the installed PWA and reopen it; service-worker cache may need a short time to update.

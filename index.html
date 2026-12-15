@@ -6,8 +6,8 @@
 <meta name="theme-color" content="#142b4a">
 <meta name="description" content="Sri Sathya Sai Media Watch - mobile media monitoring dashboard">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="icon" href="icons/icon-192.png">
-<link rel="apple-touch-icon" href="icons/icon-192.png">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
 <title>Sri Sathya Sai Media Watch</title>
 <style>
 :root{--navy:#142b4a;--blue:#245b91;--bg:#f3f6fa;--card:#fff;--muted:#65758a;--line:#e3e9f0;--green:#16845b;--red:#b33b3b}
@@ -76,15 +76,15 @@ h2{font-size:16px;margin:20px 0 10px}.filters{display:grid;grid-template-columns
 </nav>
 <script>
 const KEY='sssm-media-watch-stories-v1';
-let stories=JSON.parse(localStorage.getItem(KEY)||'[]');
+let stories=JSON.parse(localStorage.getItem(KEY)||'[]');\nlet remoteStories=[];
 function persist(){localStorage.setItem(KEY,JSON.stringify(stories));render()}
 function showTab(tab){['home','add','saved','reports'].forEach(x=>document.getElementById(x).classList.toggle('hidden',x!==tab));document.querySelectorAll('.bottom button').forEach(b=>b.classList.toggle('active',b.dataset.tab===tab));if(tab==='saved')renderSaved()}
 function esc(s=''){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
-function storyHTML(s){return `<article class="story"><div class="meta">${esc(s.outlet)} · ${esc(s.language)} · ${esc(s.published||'Date not supplied')}</div><h3>${esc(s.headline)}</h3><p>${esc(s.summary||'No summary added.')}</p><div class="tags"><span class="tag">${esc(s.type)}</span>${s.project?`<span class="tag">${esc(s.project)}</span>`:''}</div><div class="actions">${s.url?`<button class="btn secondary" onclick="window.open('${esc(s.url)}','_blank','noopener')">Open original</button>`:''}<button class="btn secondary" onclick="toggleSave('${s.id}')">${s.saved?'★ Saved':'☆ Save'}</button></div></article>`}
-function filtered(){let q=document.getElementById('search').value.toLowerCase(),l=document.getElementById('langFilter').value,t=document.getElementById('typeFilter').value;return stories.filter(s=>(!q||[s.headline,s.outlet,s.project,s.summary].join(' ').toLowerCase().includes(q))&&(!l||s.language===l)&&(!t||s.type===t)).sort((a,b)=>(b.added||'').localeCompare(a.added||''))}
-function render(){document.getElementById('total').textContent=stories.length;let d=new Date().toISOString().slice(0,10);document.getElementById('today').textContent=stories.filter(s=>(s.added||'').slice(0,10)===d).length;let list=filtered();document.getElementById('stories').innerHTML=list.length?list.map(storyHTML).join(''):'<div class="empty">No stories saved yet. Use “Add” to enter a clipping, or wait for the live monitoring connection in a later version.</div>';renderSaved()}
+function storyHTML(s){return `<article class="story"><div class="meta">${esc(s.outlet||s.source||'Source not identified')} · ${esc(s.language||'Unknown')} · ${esc(s.published||s.date_seen||'Date not supplied')}</div><h3>${esc(s.headline)}</h3><p>${esc(s.summary||'No summary added.')}</p><div class="tags"><span class="tag">${esc(s.type)}</span>${s.project?`<span class="tag">${esc(s.project)}</span>`:''}</div><div class="actions">${s.url?`<button class="btn secondary" onclick="window.open('${esc(s.url)}','_blank','noopener')">Open original</button>`:''}<button class="btn secondary" onclick="toggleSave('${s.id}')">${s.saved?'★ Saved':'☆ Save'}</button></div></article>`}
+function filtered(){let all=[...remoteStories,...stories.filter(s=>!remoteStories.some(r=>r.id===s.id))];let q=document.getElementById('search').value.toLowerCase(),l=document.getElementById('langFilter').value,t=document.getElementById('typeFilter').value;return all.filter(s=>(!q||[s.headline,s.outlet,s.project,s.summary].join(' ').toLowerCase().includes(q))&&(!l||s.language===l)&&(!t||s.type===t)).sort((a,b)=>(b.added||'').localeCompare(a.added||''))}
+function render(){let all=[...remoteStories,...stories.filter(s=>!remoteStories.some(r=>r.id===s.id))];document.getElementById('total').textContent=all.length;let d=new Date().toISOString().slice(0,10);document.getElementById('today').textContent=all.filter(s=>(s.added||'').slice(0,10)===d).length;let list=filtered();document.getElementById('stories').innerHTML=list.length?list.map(storyHTML).join(''):'<div class="empty">No stories saved yet. Use “Add” to enter a clipping, or wait for the live monitoring connection in a later version.</div>';renderSaved()}
 function renderSaved(){let a=stories.filter(s=>s.saved);document.getElementById('savedStories').innerHTML=a.length?a.map(storyHTML).join(''):'<div class="empty">No saved stories yet.</div>'}
-function toggleSave(id){let s=stories.find(x=>x.id===id);if(s){s.saved=!s.saved;persist()}}
+function toggleSave(id){let s=stories.find(x=>x.id===id)||remoteStories.find(x=>x.id===id);if(s){s.saved=!s.saved;if(!stories.some(x=>x.id===id))stories.push(s);persist()}}
 document.getElementById('storyForm').addEventListener('submit',e=>{e.preventDefault();let d=Object.fromEntries(new FormData(e.target).entries());stories.push({...d,id:crypto.randomUUID(),added:new Date().toISOString(),saved:false});persist();e.target.reset();showTab('home')});
 ['search','langFilter','typeFilter'].forEach(id=>document.getElementById(id).addEventListener(id==='search'?'input':'change',render));
 function download(name,content,type){let a=document.createElement('a'),u=URL.createObjectURL(new Blob([content],{type}));a.href=u;a.download=name;a.click();URL.revokeObjectURL(u)}
