@@ -96,7 +96,7 @@ def load_existing():
             data = json.load(f)
             return data if isinstance(data, list) else []
     except (FileNotFoundError, json.JSONDecodeError):
-       
+               return []
 def get_results(query):
     params = {
         "query": query,
