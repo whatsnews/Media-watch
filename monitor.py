@@ -88,6 +88,15 @@ def category_for(text):
         return "Partnership"
     return "Mission / Events"
 
+
+
+def load_existing():
+    try:
+        with open(NEWS_FILE, encoding="utf-8") as f:
+            data = json.load(f)
+            return data if isinstance(data, list) else []
+    except (FileNotFoundError, json.JSONDecodeError):
+       
 def get_results(query):
     params = {
         "query": query,
@@ -104,27 +113,25 @@ def get_results(query):
                 "https://api.gdeltproject.org/api/v2/doc/doc",
                 params=params,
                 timeout=45,
-                headers={"User-Agent": "SriSathyaSaiMediaWatch/2.0"}
+                headers={
+                    "User-Agent": "SriSathyaSaiMediaWatch/2.0"
+                }
             )
+
             if response.status_code == 429:
-                wait = 15 * (attempt + 1)
+                wait = 60 * (attempt + 1)
                 print(f"Rate limited. Waiting {wait} seconds.")
                 time.sleep(wait)
                 continue
+
             response.raise_for_status()
             return response.json().get("articles", [])
+
         except Exception as e:
             print(f"Search attempt {attempt + 1} failed: {e}")
-            time.sleep(10 * (attempt + 1))
-    return []
+            time.sleep(15 * (attempt + 1))
 
-def load_existing():
-    try:
-        with open(NEWS_FILE, encoding="utf-8") as f:
-            data = json.load(f)
-            return data if isinstance(data, list) else []
-    except (FileNotFoundError, json.JSONDecodeError):
-        return []
+    return []
 
 def send_telegram(items):
     token = os.getenv("TELEGRAM_BOT_TOKEN", "").strip()
