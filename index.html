@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#142b4a">
+<meta name="description" content="Sri Sathya Sai Media Watch - mobile media monitoring dashboard">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<title>Sri Sathya Sai Media Watch</title>
+<style>
+:root{--navy:#142b4a;--blue:#245b91;--bg:#f3f6fa;--card:#fff;--muted:#65758a;--line:#e3e9f0;--green:#16845b;--red:#b33b3b}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:#182638;font:15px system-ui,-apple-system,Segoe UI,Roboto,sans-serif;padding-bottom:84px}
+header{background:var(--navy);color:white;padding:22px 18px 18px;border-radius:0 0 22px 22px}
+.brand{font-size:12px;letter-spacing:1.3px;opacity:.8;font-weight:700}.headrow{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:8px}h1{font-size:21px;line-height:1.2;margin:0}.sub{font-size:12px;color:#d6e2ef;margin-top:7px}
+main{padding:16px;max-width:760px;margin:auto}.stats{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-top:-2px}.stat,.panel,.story{background:var(--card);border:1px solid var(--line);border-radius:15px;padding:14px}.stat strong{display:block;font-size:25px;color:var(--navy)}.stat span{font-size:12px;color:var(--muted)}
+.toolbar{display:flex;gap:8px;margin:15px 0 10px}.toolbar input{flex:1;min-width:0}.field,select,textarea{font:inherit;border:1px solid var(--line);border-radius:11px;padding:12px;background:white;width:100%;color:#182638}
+h2{font-size:16px;margin:20px 0 10px}.filters{display:grid;grid-template-columns:1fr 1fr;gap:8px}.story{margin:10px 0}.meta{font-size:11px;color:var(--muted);margin-bottom:7px}.story h3{font-size:15px;line-height:1.35;margin:0 0 7px}.story p{font-size:13px;line-height:1.45;color:#425268;margin:0 0 10px}.tags{display:flex;gap:6px;flex-wrap:wrap}.tag{font-size:10px;background:#edf3f9;color:#34516f;padding:4px 7px;border-radius:20px}.actions{display:flex;gap:8px;margin-top:12px}.btn{border:0;border-radius:10px;padding:11px 13px;background:var(--blue);color:white;font-weight:650;font-size:13px}.btn.secondary{background:#eaf0f6;color:#24405e}.btn.danger{background:#f9eaea;color:#963535}.empty{padding:22px;text-align:center;color:var(--muted);font-size:13px}.bottom{position:fixed;bottom:0;left:0;right:0;background:white;border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(4,1fr);padding:8px 4px calc(8px + env(safe-area-inset-bottom));z-index:4}.bottom button{border:0;background:none;color:var(--muted);font-size:11px;padding:6px}.bottom button.active{color:var(--blue);font-weight:700}.bottom b{display:block;font-size:18px;margin-bottom:2px}.hidden{display:none!important}.note{background:#fff8e6;border:1px solid #f0dfad;border-radius:12px;padding:11px;font-size:12px;line-height:1.45;color:#72591b;margin:12px 0}.status{font-size:11px;color:#d9e8f5}.row{display:flex;gap:8px;align-items:center}.row>*{flex:1}.small{font-size:11px;color:var(--muted)}a{color:var(--blue)}
+</style>
+</head>
+<body>
+<header>
+ <div class="brand">ONE WORLD ONE FAMILY MISSION</div>
+ <div class="headrow"><h1>Sri Sathya Sai<br>Media Watch</h1><span class="status" id="online">● Ready</span></div>
+ <div class="sub">Muddenahalli institutions • Mission initiatives • Media coverage</div>
+</header>
+<main>
+<section id="home">
+ <div class="stats">
+  <div class="stat"><strong id="total">0</strong><span>Saved stories</span></div>
+  <div class="stat"><strong id="today">0</strong><span>Added today</span></div>
+ </div>
+ <div class="toolbar"><input id="search" class="field" placeholder="Search headline, outlet, project…"><button class="btn" onclick="showTab('add')">＋ Add</button></div>
+ <div class="filters">
+  <select id="langFilter"><option value="">All languages</option><option>Kannada</option><option>English</option><option>Hindi</option><option>Tamil</option><option>Telugu</option><option>Malayalam</option><option>Marathi</option><option>Other</option></select>
+  <select id="typeFilter"><option value="">All coverage types</option><option>Direct</option><option>Collaboration</option><option>Indirect mention</option></select>
+ </div>
+ <h2>Coverage archive</h2>
+ <div id="stories"></div>
+</section>
+<section id="add" class="hidden">
+ <h2>Add a media story</h2>
+ <div class="panel">
+  <form id="storyForm">
+   <label class="small">Headline</label><input class="field" name="headline" required placeholder="Enter exact headline">
+   <label class="small">Media outlet</label><input class="field" name="outlet" required placeholder="Newspaper / portal / channel">
+   <div class="row"><div><label class="small">Language</label><select class="field" name="language"><option>Kannada</option><option>English</option><option>Hindi</option><option>Tamil</option><option>Telugu</option><option>Malayalam</option><option>Marathi</option><option>Other</option></select></div><div><label class="small">Coverage type</label><select class="field" name="type"><option>Direct</option><option>Collaboration</option><option>Indirect mention</option></select></div></div>
+   <label class="small">Related institution / project</label><input class="field" name="project" placeholder="e.g. SSSUHE, SMSIMSR, SaiSure">
+   <label class="small">Published date</label><input class="field" type="date" name="published">
+   <label class="small">Short summary</label><textarea class="field" name="summary" rows="3" placeholder="Brief summary"></textarea>
+   <label class="small">Original news URL</label><input class="field" name="url" type="url" placeholder="https://">
+   <div class="actions"><button class="btn" type="submit">Save story</button><button class="btn secondary" type="reset">Clear</button></div>
+  </form>
+ </div>
+ <div class="note">This starter version stores entries on this phone only. Live news discovery, automatic hourly collection and Telegram delivery are not connected yet.</div>
+</section>
+<section id="saved" class="hidden"><h2>Saved stories</h2><div id="savedStories"></div></section>
+<section id="reports" class="hidden">
+ <h2>Reports & data</h2>
+ <div class="panel">
+  <p>Export the archive as a CSV file for monthly PR reporting, or back up your entries as JSON.</p>
+  <div class="actions"><button class="btn" onclick="exportCSV()">Export CSV</button><button class="btn secondary" onclick="backupJSON()">Backup JSON</button></div>
+  <hr style="border:0;border-top:1px solid var(--line);margin:16px 0">
+  <label class="small">Restore JSON backup</label><input class="field" type="file" id="restoreFile" accept="application/json">
+  <div class="actions"><button class="btn secondary" onclick="restoreJSON()">Import backup</button></div>
+ </div>
+ <div class="note">For reliable multi-device sync and automatic monitoring, a secure backend connection will be added in the next development stage.</div>
+</section>
+</main>
+<nav class="bottom">
+ <button class="active" data-tab="home" onclick="showTab('home')"><b>⌂</b>Home</button>
+ <button data-tab="add" onclick="showTab('add')"><b>＋</b>Add story</button>
+ <button data-tab="saved" onclick="showTab('saved')"><b>☆</b>Saved</button>
+ <button data-tab="reports" onclick="showTab('reports')"><b>▤</b>Reports</button>
+</nav>
+<script>
+const KEY='sssm-media-watch-stories-v1';
+let stories=JSON.parse(localStorage.getItem(KEY)||'[]');
+function persist(){localStorage.setItem(KEY,JSON.stringify(stories));render()}
+function showTab(tab){['home','add','saved','reports'].forEach(x=>document.getElementById(x).classList.toggle('hidden',x!==tab));document.querySelectorAll('.bottom button').forEach(b=>b.classList.toggle('active',b.dataset.tab===tab));if(tab==='saved')renderSaved()}
+function esc(s=''){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function storyHTML(s){return `<article class="story"><div class="meta">${esc(s.outlet)} · ${esc(s.language)} · ${esc(s.published||'Date not supplied')}</div><h3>${esc(s.headline)}</h3><p>${esc(s.summary||'No summary added.')}</p><div class="tags"><span class="tag">${esc(s.type)}</span>${s.project?`<span class="tag">${esc(s.project)}</span>`:''}</div><div class="actions">${s.url?`<button class="btn secondary" onclick="window.open('${esc(s.url)}','_blank','noopener')">Open original</button>`:''}<button class="btn secondary" onclick="toggleSave('${s.id}')">${s.saved?'★ Saved':'☆ Save'}</button></div></article>`}
+function filtered(){let q=document.getElementById('search').value.toLowerCase(),l=document.getElementById('langFilter').value,t=document.getElementById('typeFilter').value;return stories.filter(s=>(!q||[s.headline,s.outlet,s.project,s.summary].join(' ').toLowerCase().includes(q))&&(!l||s.language===l)&&(!t||s.type===t)).sort((a,b)=>(b.added||'').localeCompare(a.added||''))}
+function render(){document.getElementById('total').textContent=stories.length;let d=new Date().toISOString().slice(0,10);document.getElementById('today').textContent=stories.filter(s=>(s.added||'').slice(0,10)===d).length;let list=filtered();document.getElementById('stories').innerHTML=list.length?list.map(storyHTML).join(''):'<div class="empty">No stories saved yet. Use “Add” to enter a clipping, or wait for the live monitoring connection in a later version.</div>';renderSaved()}
+function renderSaved(){let a=stories.filter(s=>s.saved);document.getElementById('savedStories').innerHTML=a.length?a.map(storyHTML).join(''):'<div class="empty">No saved stories yet.</div>'}
+function toggleSave(id){let s=stories.find(x=>x.id===id);if(s){s.saved=!s.saved;persist()}}
+document.getElementById('storyForm').addEventListener('submit',e=>{e.preventDefault();let d=Object.fromEntries(new FormData(e.target).entries());stories.push({...d,id:crypto.randomUUID(),added:new Date().toISOString(),saved:false});persist();e.target.reset();showTab('home')});
+['search','langFilter','typeFilter'].forEach(id=>document.getElementById(id).addEventListener(id==='search'?'input':'change',render));
+function download(name,content,type){let a=document.createElement('a'),u=URL.createObjectURL(new Blob([content],{type}));a.href=u;a.download=name;a.click();URL.revokeObjectURL(u)}
+function exportCSV(){let cols=['headline','outlet','language','type','project','published','summary','url'];let csv=[cols.join(','),...stories.map(s=>cols.map(k=>'"'+String(s[k]||'').replace(/"/g,'""')+'"').join(','))].join('\\n');download('sai-media-watch.csv','\\ufeff'+csv,'text/csv')}
+function backupJSON(){download('sai-media-watch-backup.json',JSON.stringify(stories,null,2),'application/json')}
+function restoreJSON(){let f=document.getElementById('restoreFile').files[0];if(!f)return alert('Choose a JSON backup first.');let r=new FileReader();r.onload=()=>{try{let data=JSON.parse(r.result);if(!Array.isArray(data))throw Error();stories=data;persist();alert('Backup imported.')}catch(e){alert('Invalid backup file.')}};r.readAsText(f)}
+if('serviceWorker'in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));
+document.getElementById('online').textContent=navigator.onLine?'● Online':'● Offline';
+window.addEventListener('online',()=>document.getElementById('online').textContent='● Online');window.addEventListener('offline',()=>document.getElementById('online').textContent='● Offline');
+render();
+</script>
+</body></html>
