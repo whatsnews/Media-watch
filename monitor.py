@@ -100,6 +100,7 @@ def load_existing():
 
 
 
+
 def get_results(query):
     params = {
         "query": query,
@@ -110,34 +111,35 @@ def get_results(query):
         "timespan": "7d"
     }
 
-    for attempt in range(2):
+    for attempt in range(5):
         try:
             response = requests.get(
                 "https://api.gdeltproject.org/api/v2/doc/doc",
                 params=params,
-                timeout=20,
+                timeout=45,
                 headers={
                     "User-Agent": "SriSathyaSaiMediaWatch/2.0"
                 }
             )
 
             if response.status_code == 429:
-                if attempt == 0:
-                    print("Rate limited. Waiting 20 seconds.")
-                    time.sleep(20)
-                    continue
-
-                print("Rate limit persists. Skipping this search.")
-                return []
+                wait = 30 * (attempt + 1)
+                print(f"Rate limited. Waiting {wait} seconds.")
+                time.sleep(wait)
+                continue
 
             response.raise_for_status()
             return response.json().get("articles", [])
 
         except requests.RequestException as e:
-            print(f"Search failed: {e}")
-            return []
+            wait = 15 * (attempt + 1)
+            print(f"Search attempt {attempt + 1} failed: {e}")
+            if attempt < 4:
+                time.sleep(wait)
 
-    return []
+    print("ERROR: Search group could not be completed.")
+    return None
+
     
 def send_telegram(items):
     token = os.getenv("TELEGRAM_BOT_TOKEN", "").strip()
