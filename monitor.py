@@ -129,7 +129,7 @@ def get_results(query):
                 continue
 
             response.raise_for_status()
-        return response.json().get("articles") or []
+            return response.json().get("articles") or []
 
         except requests.RequestException as e:
             wait = 15 * (attempt + 1)
