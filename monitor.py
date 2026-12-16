@@ -175,7 +175,23 @@ def load_existing():
     except (FileNotFoundError, json.JSONDecodeError):
         return []
 
+def resolve_article_url(url):
+    try:
+        response = requests.get(
+            url,
+            headers=HEADERS,
+            timeout=15,
+            allow_redirects=True
+        )
+        final_url = response.url
 
+        if "news.google.com" not in final_url:
+            return final_url
+
+    except requests.RequestException:
+        pass
+
+    return url
 def get_results(group, group_number):
     params = {
         "q": group["query"] + " when:7d",
@@ -221,6 +237,7 @@ def get_results(group, group_number):
             for item in channel.findall("item"):
                 title = item.findtext("title", "").strip()
                 link = item.findtext("link", "").strip()
+                link = resolve_article_url(link) if link else ""
                 pubdate = item.findtext("pubDate", "").strip()
 
                 source_node = item.find("source")
@@ -284,15 +301,23 @@ def send_telegram(items):
                 "Media monitoring is active.\n"
                 "No new stories found in this run."
             )
+            
         else:
+            pub_date = item.get("published", "")
+            try:
+                parsed_date = parsedate_to_datetime(pub_date)
+                date_text = parsed_date.strftime("%d-%m-%Y")
+            except Exception:
+                date_text = pub_date or "Date unavailable"
+
             message = (
                 "Sri Sathya Sai Media Watch\n\n"
                 + item["headline"][:1200] + "\n"
                 + "Source: " + item["source"] + "\n"
                 + "Language: " + item["language"] + "\n"
-                + item["url"]
+                + "Date: " + date_text + "\n"
+                + "Link: " + item["url"]
             )
-
         try:
             response = requests.post(
                 f"https://api.telegram.org/bot{token}/sendMessage",
