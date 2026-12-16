@@ -248,9 +248,27 @@ def send_telegram(items):
         print("Telegram credentials are not configured.")
         return
 
-    if not items:
-        print("No new stories to send.")
-        return
+            if not items:
+            message = (
+                "Sri Sathya Sai Media Watch\n\n"
+                "Telegram connection test successful.\n"
+                "Media monitoring is active.\n"
+                "No new stories found in this run."
+            )
+            try:
+                response = requests.post(
+                    f"https://api.telegram.org/bot{token}/sendMessage",
+                    json={
+                        "chat_id": chat_id,
+                        "text": message
+                    },
+                    timeout=20
+                )
+                response.raise_for_status()
+                print("Telegram test message sent successfully.")
+            except Exception as e:
+                print(f"Telegram test failed: {e}")
+            return
 
     sent = 0
 
