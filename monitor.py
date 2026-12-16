@@ -240,6 +240,7 @@ def get_results(group, group_number):
         return None
 
 
+
 def send_telegram(items):
     token = os.getenv("TELEGRAM_BOT_TOKEN", "").strip()
     chat_id = os.getenv("TELEGRAM_CHAT_ID", "").strip()
@@ -248,38 +249,35 @@ def send_telegram(items):
         print("Telegram credentials are not configured.")
         return
 
-            if not items:
+    if not items:
+                message = (
+                    "Sri Sathya Sai Media Watch\n\n"
+                    "Telegram connection test successful.\n"
+                    "Media monitoring is active.\n"
+                    "No new stories found in this run."
+                )
+                items_to_send = [None]
+    else:
+        items_to_send = items[:20]
+
+    sent = 0
+
+    for item in items_to_send:
+        if item is None:
             message = (
                 "Sri Sathya Sai Media Watch\n\n"
                 "Telegram connection test successful.\n"
                 "Media monitoring is active.\n"
                 "No new stories found in this run."
             )
-            try:
-                response = requests.post(
-                    f"https://api.telegram.org/bot{token}/sendMessage",
-                    json={
-                        "chat_id": chat_id,
-                        "text": message
-                    },
-                    timeout=20
-                )
-                response.raise_for_status()
-                print("Telegram test message sent successfully.")
-            except Exception as e:
-                print(f"Telegram test failed: {e}")
-            return
-
-    sent = 0
-
-    for item in items[:20]:
-        message = (
-            "Sri Sathya Sai Media Watch\n\n"
-            + item["headline"][:1200] + "\n"
-            + "Source: " + item["source"] + "\n"
-            + "Language: " + item["language"] + "\n"
-            + item["url"]
-        )
+        else:
+            message = (
+                "Sri Sathya Sai Media Watch\n\n"
+                + item["headline"][:1200] + "\n"
+                + "Source: " + item["source"] + "\n"
+                + "Language: " + item["language"] + "\n"
+                + item["url"]
+            )
 
         try:
             response = requests.post(
@@ -291,7 +289,6 @@ def send_telegram(items):
                 },
                 timeout=20
             )
-
             response.raise_for_status()
 
             if response.json().get("ok"):
