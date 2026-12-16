@@ -186,58 +186,72 @@ def get_results(group, group_number):
 
     url = "https://news.google.com/rss/search?" + urlencode(params)
 
-    try:
-        print(f"Searching Google News group {group_number}...")
-
-        response = requests.get(
-            url,
-            headers=HEADERS,
-            timeout=30
-        )
-
-        response.raise_for_status()
-
-        root = ET.fromstring(response.content)
-
-        channel = root.find("channel")
-
-        if channel is None:
-            print(f"Invalid RSS response for group {group_number}.")
-            return None
-
-        articles = []
-
-        for item in channel.findall("item"):
-            title = item.findtext("title", "").strip()
-            link = item.findtext("link", "").strip()
-            pubdate = item.findtext("pubDate", "").strip()
-
-            source_node = item.find("source")
-            source = (
-                source_node.text.strip()
-                if source_node is not None and source_node.text
-                else ""
+    for attempt in range(3):
+        try:
+            print(
+                f"Searching Google News group {group_number}, "
+                f"attempt {attempt + 1}/3..."
             )
 
-            if title and link:
-                articles.append({
-                    "title": title,
-                    "url": link,
-                    "source": source,
-                    "published": pubdate,
-                    "language": group["language"]
-                })
+            response = requests.get(
+                url,
+                headers=HEADERS,
+                timeout=30
+            )
 
-        print(
-            f"Group {group_number}: "
-            f"{len(articles)} articles received."
-        )
+            if response.status_code == 429:
+                wait_time = 30 * (attempt + 1)
+                print(f"Rate limit. Waiting {wait_time} seconds.")
+                if attempt < 2:
+                    time.sleep(wait_time)
+                    continue
+                return None
 
-        return articles
+            response.raise_for_status()
 
-    except (requests.RequestException, ET.ParseError) as e:
-        print(f"Search group {group_number} failed: {e}")
-        return None
+            root = ET.fromstring(response.content)
+            channel = root.find("channel")
+
+            if channel is None:
+                print("Invalid RSS response.")
+                return None
+
+            articles = []
+
+            for item in channel.findall("item"):
+                title = item.findtext("title", "").strip()
+                link = item.findtext("link", "").strip()
+                pubdate = item.findtext("pubDate", "").strip()
+
+                source_node = item.find("source")
+                source = (
+                    source_node.text.strip()
+                    if source_node is not None and source_node.text
+                    else ""
+                )
+
+                if title and link:
+                    articles.append({
+                        "title": title,
+                        "url": link,
+                        "published": pubdate,
+                        "source": source,
+                        "language": group["language"]
+                    })
+
+            print(
+                f"Group {group_number}: "
+                f"{len(articles)} articles received."
+            )
+            return articles
+
+        except (requests.RequestException, ET.ParseError) as e:
+            print(f"Search failed: {e}")
+            if attempt < 2:
+                time.sleep(30 * (attempt + 1))
+
+    return None
+
 
 
 
