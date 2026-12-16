@@ -289,9 +289,10 @@ def send_telegram(items):
                 },
                 timeout=20
             )
-            response.raise_for_status()
+            result = response.json()
+            print("Telegram API response:", result)
 
-            if response.json().get("ok"):
+            if result.get("ok"):
                 sent += 1
 
         except Exception as e:
