@@ -229,7 +229,7 @@ def main():
         json.dump(merged, f, ensure_ascii=False, indent=2)
 
     if failed_groups:
-    print(f"INCOMPLETE SEARCH. Failed groups: {failed_groups}")
+        print(f"INCOMPLETE SEARCH. Failed groups: {failed_groups}")
     raise SystemExit(1)
 
 send_telegram(new_items)
