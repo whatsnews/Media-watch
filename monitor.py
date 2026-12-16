@@ -173,7 +173,7 @@ def main():
     }
 
     new_items = []
-failed_groups = []
+    failed_groups = []
     for index, query in enumerate(QUERY_GROUPS):
         print(f"Searching group {index + 1}/{len(QUERY_GROUPS)}")
         articles = get_results(query)
