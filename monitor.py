@@ -13,13 +13,29 @@ ROOT = os.path.dirname(os.path.abspath(__file__))
 NEWS_FILE = os.path.join(ROOT, "news.json")
 MAX_STORIES = 500
 
+# Only TWO search requests per run.
 QUERY_GROUPS = [
-    '"Sadguru Sri Madhusudan Sai" OR "Sri Madhusudan Sai" OR "One World One Family Mission"',
-    '"Sri Sathya Sai Grama" OR "Muddenahalli" "Sri Sathya Sai"',
-    '"SSSUHE" OR "Sri Sathya Sai University for Human Excellence" OR "SMSIMSR" OR "Sri Madhusudan Sai Institute of Medical Sciences"',
-    '"SaiSure" OR "KC Valley Water Project" OR "Rural AI Skilling and Experience Centre" OR "Madiyala Narayana Bhat Centre"',
-    '"ಶ್ರೀ ಸತ್ಯಸಾಯಿ" OR "ಸದ್ಗುರು ಶ್ರೀ ಮಧುಸೂದನ್ ಸಾಯಿ" OR "ಮುದ್ದೇನಹಳ್ಳಿ" OR "ಒನ್ ವರ್ಲ್ಡ್ ಒನ್ ಫ್ಯಾಮಿಲಿ ಮಿಷನ್"',
-    '"IIT Bombay" "Sri Sathya Sai" OR "PeopleShores" "Madhusudan Sai"'
+    (
+        '"Sadguru Sri Madhusudan Sai" OR '
+        '"Sri Madhusudan Sai" OR '
+        '"One World One Family Mission" OR '
+        '"Sri Sathya Sai Grama" OR '
+        '"Muddenahalli" OR '
+        '"SSSUHE" OR "SMSIMSR" OR '
+        '"SaiSure" OR "KC Valley Water Project" OR '
+        '"Rural AI Skilling" OR '
+        '"Madiyala Narayana Bhat" OR '
+        '("IIT Bombay" "Sri Sathya Sai") OR '
+        '("PeopleShores" "Madhusudan Sai")'
+    ),
+    (
+        '"ಶ್ರೀ ಸತ್ಯಸಾಯಿ" OR '
+        '"ಸದ್ಗುರು ಶ್ರೀ ಮಧುಸೂದನ್ ಸಾಯಿ" OR '
+        '"ಮುದ್ದೇನಹಳ್ಳಿ" OR '
+        '"ಒನ್ ವರ್ಲ್ಡ್ ಒನ್ ಫ್ಯಾಮಿಲಿ ಮಿಷನ್" OR '
+        '"ಸತ್ಯಸಾಯಿ ಗ್ರಾಮ" OR '
+        '"ಮಧುಸೂದನ್ ಸಾಯಿ"'
+    )
 ]
 
 MISSION_TERMS = [
@@ -27,6 +43,7 @@ MISSION_TERMS = [
     "sri madhusudan sai",
     "one world one family mission",
     "sri sathya sai grama",
+    "sathya sai grama",
     "muddenahalli",
     "sri sathya sai university for human excellence",
     "sssuhe",
@@ -39,7 +56,9 @@ MISSION_TERMS = [
     "ಶ್ರೀ ಸತ್ಯಸಾಯಿ",
     "ಸದ್ಗುರು ಶ್ರೀ ಮಧುಸೂದನ್ ಸಾಯಿ",
     "ಮುದ್ದೇನಹಳ್ಳಿ",
-    "ಒನ್ ವರ್ಲ್ಡ್ ಒನ್ ಫ್ಯಾಮಿಲಿ ಮಿಷನ್"
+    "ಒನ್ ವರ್ಲ್ಡ್ ಒನ್ ಫ್ಯಾಮಿಲಿ ಮಿಷನ್",
+    "ಸತ್ಯಸಾಯಿ ಗ್ರಾಮ",
+    "ಮಧುಸೂದನ್ ಸಾಯಿ"
 ]
 
 PARTNER_TERMS = [
@@ -143,58 +162,65 @@ def load_existing():
         return []
 
 
-def get_results(query):
+def get_results(query, group_number):
     params = {
         "query": query,
         "mode": "ArtList",
         "format": "json",
-        "maxrecords": 25,
+        "maxrecords": 10,
         "sort": "DateDesc",
         "timespan": "7d"
     }
 
-    for attempt in range(5):
-        try:
-            response = requests.get(
-                "https://api.gdeltproject.org/api/v2/doc/doc",
-                params=params,
-                timeout=45,
-                headers={
-                    "User-Agent": "SriSathyaSaiMediaWatch/2.0"
-                }
+    try:
+        print(f"Sending GDELT request for group {group_number}...")
+
+        response = requests.get(
+            "https://api.gdeltproject.org/api/v2/doc/doc",
+            params=params,
+            timeout=30,
+            headers={
+                "User-Agent": "SriSathyaSaiMediaWatch/2.1"
+            }
+        )
+
+        if response.status_code == 429:
+            print(
+                f"GDELT rate limit on group {group_number}. "
+                "Skipping this group without repeated retries."
             )
+            return None
 
-            if response.status_code == 429:
-                wait = min(20 * (attempt + 1), 90)
-                print(f"GDELT rate limit. Waiting {wait} seconds.")
-                time.sleep(wait)
-                continue
+        response.raise_for_status()
 
-            response.raise_for_status()
-
+        try:
             data = response.json()
+        except ValueError:
+            print(
+                f"GDELT returned invalid JSON for group {group_number}."
+            )
+            return None
 
-            if not isinstance(data, dict):
-                print("Unexpected GDELT response format.")
-                return None
+        if not isinstance(data, dict):
+            print("Unexpected GDELT response format.")
+            return None
 
-            articles = data.get("articles", [])
+        articles = data.get("articles", [])
 
-            if not isinstance(articles, list):
-                print("GDELT articles field is not a list.")
-                return None
+        if not isinstance(articles, list):
+            print("GDELT articles field is not a list.")
+            return None
 
-            return articles
+        print(
+            f"Group {group_number}: "
+            f"{len(articles)} results received."
+        )
 
-        except (requests.RequestException, ValueError) as e:
-            print(f"Search attempt {attempt + 1} failed: {e}")
+        return articles
 
-            if attempt < 4:
-                wait = 15 * (attempt + 1)
-                time.sleep(wait)
-
-    print("ERROR: Search group could not be completed.")
-    return None
+    except requests.RequestException as e:
+        print(f"Group {group_number} request failed: {e}")
+        return None
 
 
 def send_telegram(items):
@@ -214,7 +240,7 @@ def send_telegram(items):
     for item in items[:20]:
         message = (
             "Sri Sathya Sai Media Watch\n\n"
-            + item["headline"][:1500] + "\n"
+            + item["headline"][:1200] + "\n"
             + "Source: " + item["source"] + "\n"
             + "Language: " + item["language"] + "\n"
             + item["url"]
@@ -232,7 +258,12 @@ def send_telegram(items):
             )
 
             response.raise_for_status()
-            sent += 1
+            result = response.json()
+
+            if result.get("ok"):
+                sent += 1
+            else:
+                print("Telegram API did not confirm delivery.")
 
         except Exception as e:
             print(f"Telegram delivery failed: {e}")
@@ -255,27 +286,25 @@ def main():
     failed_groups = []
 
     for index, query in enumerate(QUERY_GROUPS):
+        group_number = index + 1
 
         print(
-            f"Searching group {index + 1}/"
+            f"Searching group {group_number}/"
             f"{len(QUERY_GROUPS)}"
         )
 
-        articles = get_results(query)
+        articles = get_results(query, group_number)
 
-        # None means the search failed.
-        # An empty list means the search succeeded but found nothing.
         if articles is None:
-            print(f"FAILED SEARCH GROUP: {index + 1}")
-            failed_groups.append(index + 1)
+            failed_groups.append(group_number)
             continue
 
         for article in articles:
-
             if not isinstance(article, dict):
                 continue
 
             url = norm_url(article.get("url", ""))
+
             title = re.sub(
                 r"\s+",
                 " ",
@@ -286,7 +315,6 @@ def main():
                 continue
 
             if not is_relevant(title):
-                print(f"Rejected unrelated result: {title}")
                 continue
 
             seen.add(url)
@@ -303,7 +331,6 @@ def main():
                 "id": hashlib.sha256(
                     url.encode()
                 ).hexdigest()[:16],
-
                 "headline": title,
                 "outlet": source,
                 "source": source,
@@ -326,32 +353,35 @@ def main():
                 "sentiment": "Unclassified"
             })
 
-        # Pause between query groups to reduce rate limiting.
+        # Short pause between the two requests.
         if index < len(QUERY_GROUPS) - 1:
-            time.sleep(20)
+            time.sleep(15)
 
-    # If every search failed, preserve the old archive.
     if len(failed_groups) == len(QUERY_GROUPS):
-        print("All search groups failed. Archive not changed.")
+        print("Both search groups failed.")
+        print("Existing archive has been preserved.")
         raise SystemExit(1)
 
     merged = (new_items + existing)[:MAX_STORIES]
 
-    # Save archive before sending Telegram alerts.
-    with open(NEWS_FILE, "w", encoding="utf-8") as f:
-        json.dump(
-            merged,
-            f,
-            ensure_ascii=False,
-            indent=2
-        )
+    try:
+        with open(NEWS_FILE, "w", encoding="utf-8") as f:
+            json.dump(
+                merged,
+                f,
+                ensure_ascii=False,
+                indent=2
+            )
+    except OSError as e:
+        print(f"Archive save failed: {e}")
+        raise SystemExit(1)
 
     print(f"New relevant matches: {len(new_items)}")
     print(f"Archive total: {len(merged)}")
 
     if failed_groups:
         print(
-            "WARNING: Incomplete search. "
+            "WARNING: Partial search. "
             f"Failed groups: {failed_groups}"
         )
 
