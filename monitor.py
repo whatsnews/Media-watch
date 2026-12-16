@@ -178,12 +178,12 @@ failed_groups = []
         print(f"Searching group {index + 1}/{len(QUERY_GROUPS)}")
         articles = get_results(query)
 
-if articles is None:
-    print(f"FAILED SEARCH GROUP: {index + 1}")
-    failed_groups.append(index + 1)
-    continue
+        if articles is None:
+                print(f"FAILED SEARCH GROUP: {index + 1}")
+                failed_groups.append(index + 1)
+                continue
 
-for article in articles:
+        for article in articles:
             url = norm_url(article.get("url", ""))
             title = re.sub(r"\s+", " ",
                            article.get("title", "")).strip()
