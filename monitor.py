@@ -5,37 +5,51 @@ import re
 import time
 import hashlib
 import requests
+import xml.etree.ElementTree as ET
 
 from datetime import datetime, timezone
-from urllib.parse import urlparse, urlunparse
+from email.utils import parsedate_to_datetime
+from urllib.parse import urlparse, urlunparse, urlencode
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
 NEWS_FILE = os.path.join(ROOT, "news.json")
 MAX_STORIES = 500
 
-# Only TWO search requests per run.
+HEADERS = {
+    "User-Agent": "Mozilla/5.0 SriSathyaSaiMediaWatch/3.0"
+}
+
 QUERY_GROUPS = [
-    (
-        '"Sadguru Sri Madhusudan Sai" OR '
-        '"Sri Madhusudan Sai" OR '
-        '"One World One Family Mission" OR '
-        '"Sri Sathya Sai Grama" OR '
-        '"Muddenahalli" OR '
-        '"SSSUHE" OR "SMSIMSR" OR '
-        '"SaiSure" OR "KC Valley Water Project" OR '
-        '"Rural AI Skilling" OR '
-        '"Madiyala Narayana Bhat" OR '
-        '("IIT Bombay" "Sri Sathya Sai") OR '
-        '("PeopleShores" "Madhusudan Sai")'
-    ),
-    (
-        '"ಶ್ರೀ ಸತ್ಯಸಾಯಿ" OR '
-        '"ಸದ್ಗುರು ಶ್ರೀ ಮಧುಸೂದನ್ ಸಾಯಿ" OR '
-        '"ಮುದ್ದೇನಹಳ್ಳಿ" OR '
-        '"ಒನ್ ವರ್ಲ್ಡ್ ಒನ್ ಫ್ಯಾಮಿಲಿ ಮಿಷನ್" OR '
-        '"ಸತ್ಯಸಾಯಿ ಗ್ರಾಮ" OR '
-        '"ಮಧುಸೂದನ್ ಸಾಯಿ"'
-    )
+    {
+        "query": (
+            '"Sadguru Sri Madhusudan Sai" OR '
+            '"Sri Madhusudan Sai" OR '
+            '"One World One Family Mission" OR '
+            '"Sri Sathya Sai Grama" OR '
+            '"Muddenahalli" OR SSSUHE OR SMSIMSR OR '
+            'SaiSure OR "KC Valley Water Project" OR '
+            '"Rural AI Skilling" OR '
+            '"Madiyala Narayana Bhat" OR '
+            '("IIT Bombay" "Sri Sathya Sai") OR '
+            '("PeopleShores" "Madhusudan Sai")'
+        ),
+        "language": "English",
+        "hl": "en-IN",
+        "ceid": "IN:en"
+    },
+    {
+        "query": (
+            '"ಶ್ರೀ ಸತ್ಯಸಾಯಿ" OR '
+            '"ಸದ್ಗುರು ಶ್ರೀ ಮಧುಸೂದನ್ ಸಾಯಿ" OR '
+            '"ಮುದ್ದೇನಹಳ್ಳಿ" OR '
+            '"ಒನ್ ವರ್ಲ್ಡ್ ಒನ್ ಫ್ಯಾಮಿಲಿ ಮಿಷನ್" OR '
+            '"ಸತ್ಯಸಾಯಿ ಗ್ರಾಮ" OR '
+            '"ಮಧುಸೂದನ್ ಸಾಯಿ"'
+        ),
+        "language": "Kannada",
+        "hl": "kn",
+        "ceid": "IN:kn"
+    }
 ]
 
 MISSION_TERMS = [
@@ -80,7 +94,7 @@ def norm_url(url):
             p.netloc.lower(),
             p.path.rstrip("/"),
             "",
-            "",
+            p.query,
             ""
         ))
 
@@ -162,64 +176,67 @@ def load_existing():
         return []
 
 
-def get_results(query, group_number):
+def get_results(group, group_number):
     params = {
-        "query": query,
-        "mode": "ArtList",
-        "format": "json",
-        "maxrecords": 10,
-        "sort": "DateDesc",
-        "timespan": "7d"
+        "q": group["query"] + " when:7d",
+        "hl": group["hl"],
+        "gl": "IN",
+        "ceid": group["ceid"]
     }
 
+    url = "https://news.google.com/rss/search?" + urlencode(params)
+
     try:
-        print(f"Sending GDELT request for group {group_number}...")
+        print(f"Searching Google News group {group_number}...")
 
         response = requests.get(
-            "https://api.gdeltproject.org/api/v2/doc/doc",
-            params=params,
-            timeout=30,
-            headers={
-                "User-Agent": "SriSathyaSaiMediaWatch/2.1"
-            }
+            url,
+            headers=HEADERS,
+            timeout=30
         )
-
-        if response.status_code == 429:
-            print(
-                f"GDELT rate limit on group {group_number}. "
-                "Skipping this group without repeated retries."
-            )
-            return None
 
         response.raise_for_status()
 
-        try:
-            data = response.json()
-        except ValueError:
-            print(
-                f"GDELT returned invalid JSON for group {group_number}."
+        root = ET.fromstring(response.content)
+
+        channel = root.find("channel")
+
+        if channel is None:
+            print(f"Invalid RSS response for group {group_number}.")
+            return None
+
+        articles = []
+
+        for item in channel.findall("item"):
+            title = item.findtext("title", "").strip()
+            link = item.findtext("link", "").strip()
+            pubdate = item.findtext("pubDate", "").strip()
+
+            source_node = item.find("source")
+            source = (
+                source_node.text.strip()
+                if source_node is not None and source_node.text
+                else ""
             )
-            return None
 
-        if not isinstance(data, dict):
-            print("Unexpected GDELT response format.")
-            return None
-
-        articles = data.get("articles", [])
-
-        if not isinstance(articles, list):
-            print("GDELT articles field is not a list.")
-            return None
+            if title and link:
+                articles.append({
+                    "title": title,
+                    "url": link,
+                    "source": source,
+                    "published": pubdate,
+                    "language": group["language"]
+                })
 
         print(
             f"Group {group_number}: "
-            f"{len(articles)} results received."
+            f"{len(articles)} articles received."
         )
 
         return articles
 
-    except requests.RequestException as e:
-        print(f"Group {group_number} request failed: {e}")
+    except (requests.RequestException, ET.ParseError) as e:
+        print(f"Search group {group_number} failed: {e}")
         return None
 
 
@@ -258,12 +275,9 @@ def send_telegram(items):
             )
 
             response.raise_for_status()
-            result = response.json()
 
-            if result.get("ok"):
+            if response.json().get("ok"):
                 sent += 1
-            else:
-                print("Telegram API did not confirm delivery.")
 
         except Exception as e:
             print(f"Telegram delivery failed: {e}")
@@ -285,33 +299,23 @@ def main():
     new_items = []
     failed_groups = []
 
-    for index, query in enumerate(QUERY_GROUPS):
+    for index, group in enumerate(QUERY_GROUPS):
         group_number = index + 1
 
-        print(
-            f"Searching group {group_number}/"
-            f"{len(QUERY_GROUPS)}"
-        )
-
-        articles = get_results(query, group_number)
+        articles = get_results(group, group_number)
 
         if articles is None:
             failed_groups.append(group_number)
             continue
 
         for article in articles:
-            if not isinstance(article, dict):
-                continue
-
-            url = norm_url(article.get("url", ""))
-
             title = re.sub(
-                r"\s+",
-                " ",
-                article.get("title", "")
+                r"\s+", " ", article["title"]
             ).strip()
 
-            if not url or not title or url in seen:
+            url = norm_url(article["url"])
+
+            if not title or not url or url in seen:
                 continue
 
             if not is_relevant(title):
@@ -319,29 +323,25 @@ def main():
 
             seen.add(url)
 
-            source = (
-                article.get("domain", "")
-                or urlparse(url).netloc
-            )
-
-            language = article.get("language", "Unknown")
-            date_seen = article.get("seendate", "")
+            published = article.get("published", "")
 
             new_items.append({
                 "id": hashlib.sha256(
                     url.encode()
                 ).hexdigest()[:16],
                 "headline": title,
-                "outlet": source,
-                "source": source,
-                "language": language,
-                "type": "Direct",
+                "outlet": article.get("source", ""),
+                "source": article.get("source", ""),
+                "language": article["language"],
+                "type": "News RSS",
                 "category": category_for(title),
                 "project": "",
-                "published": "",
-                "date_seen": date_seen,
+                "published": published,
+                "date_seen": datetime.now(
+                    timezone.utc
+                ).isoformat(),
                 "summary": (
-                    "Discovery result only. "
+                    "Google News RSS discovery. "
                     "Verify the original article."
                 ),
                 "url": url,
@@ -353,9 +353,8 @@ def main():
                 "sentiment": "Unclassified"
             })
 
-        # Short pause between the two requests.
         if index < len(QUERY_GROUPS) - 1:
-            time.sleep(15)
+            time.sleep(5)
 
     if len(failed_groups) == len(QUERY_GROUPS):
         print("Both search groups failed.")
@@ -372,6 +371,7 @@ def main():
                 ensure_ascii=False,
                 indent=2
             )
+
     except OSError as e:
         print(f"Archive save failed: {e}")
         raise SystemExit(1)
@@ -380,14 +380,11 @@ def main():
     print(f"Archive total: {len(merged)}")
 
     if failed_groups:
-        print(
-            "WARNING: Partial search. "
-            f"Failed groups: {failed_groups}"
-        )
+        print(f"WARNING: Failed groups: {failed_groups}")
 
     send_telegram(new_items)
 
-    print("Media Watch completed.")
+    print("Media Watch completed successfully.")
 
 
 if __name__ == "__main__":
