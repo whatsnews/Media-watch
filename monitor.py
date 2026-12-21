@@ -570,10 +570,10 @@ def main():
                 )
                 continue
 
-                            if not is_relevant(title, description):
+            if not is_relevant(title, description):
                 print(
-                    "Skipped unrelated story:",
-                    title[:100]
+                "Skipped unrelated story:",
+                title[:100]
                 )
                 continue
 
