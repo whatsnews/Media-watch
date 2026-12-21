@@ -556,8 +556,8 @@ def main():
 
         for article in articles:
             title = clean_text(article.get("title", ""))
-        description = article.get("description", "").strip()
-        published = article.get("published", "")
+            description = article.get("description", "").strip()
+            published = article.get("published", "")
             raw_url = article.get("url", "")
 
             if not title or not raw_url:
