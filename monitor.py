@@ -222,19 +222,23 @@ def is_recent(published):
     return True
 
 
-def is_relevant(title):
-    text = clean_text(title).casefold()
+
+def is_relevant(title, description=""):
+    text = clean_text(f"{title} {description}").casefold()
 
     if any(term.casefold() in text for term in MISSION_TERMS):
         return True
 
     has_partner = any(
-        term in text for term in PARTNER_TERMS
+        term.casefold() in text for term in PARTNER_TERMS
     )
 
     has_context = any(
-        term in text for term in TRACKED_CONTEXT_TERMS
+        term.casefold() in text for term in TRACKED_CONTEXT_TERMS
     )
+
+    return has_partner and has_context
+
 
     return has_partner and has_context
 
@@ -552,7 +556,8 @@ def main():
 
         for article in articles:
             title = clean_text(article.get("title", ""))
-            published = article.get("published", "")
+        description = article.get("description", "").strip()
+        published = article.get("published", "")
             raw_url = article.get("url", "")
 
             if not title or not raw_url:
@@ -565,7 +570,7 @@ def main():
                 )
                 continue
 
-            if not is_relevant(title):
+                if not is_relevant(title, description):
                 print(
                     "Skipped unrelated story:",
                     title[:100]
